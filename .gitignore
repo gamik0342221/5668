@@ -64,3 +64,4 @@ sessions/
 node_modules/
 dist/
 .astro/
+lost+found/
