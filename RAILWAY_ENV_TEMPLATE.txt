@@ -1,0 +1,87 @@
+# ============================================
+# RAILWAY ENVIRONMENT VARIABLES
+# ============================================
+# Скопируйте эти переменные в Railway Dashboard
+# Settings → Variables → New Variable
+# ============================================
+
+# ⭐ ОБЯЗАТЕЛЬНЫЕ ПЕРЕМЕННЫЕ ⭐
+
+# Токен вашего Telegram бота
+# Получить: @BotFather → /newbot
+TELEGRAM_BOT_TOKEN=123456789:ABCdefGHIjklMNOpqrsTUVwxyz12345678
+
+# Ваш Telegram ID (для администратора)
+# Получить: @userinfobot → /start
+ADMIN_TELEGRAM_ID=123456789
+
+# ============================================
+
+# 🔧 ОПЦИОНАЛЬНЫЕ ПЕРЕМЕННЫЕ 🔧
+
+# Окружение (Railway установит автоматически)
+NODE_ENV=production
+
+# Хост (для Astro server)
+HOST=0.0.0.0
+
+# ============================================
+
+# 💾 БАЗА ДАННЫХ (опционально) 💾
+
+# Если добавите PostgreSQL в Railway, он автоматически установит:
+# DATABASE_URL=postgresql://user:password@host:port/database
+
+# ============================================
+
+# 🔐 ШИФРОВАНИЕ (опционально) 🔐
+
+# Если нужно кастомное шифрование (иначе генерируется автоматически):
+# ENCRYPTION_KEY=your_32_character_secret_key_h
+# ENCRYPTION_IV=your_16_char_iv_
+
+# ============================================
+
+# 📝 ВАЖНЫЕ ЗАМЕТКИ:
+
+# 1. PORT устанавливается автоматически Railway
+#    НЕ добавляйте переменную PORT вручную!
+
+# 2. Минимально нужны только:
+#    - TELEGRAM_BOT_TOKEN
+#    - ADMIN_TELEGRAM_ID
+
+# 3. Никогда не коммитьте .env в git!
+
+# 4. Используйте env.example для шаблона
+
+# ============================================
+
+# 🎯 КАК ДОБАВИТЬ В RAILWAY:
+
+# 1. Откройте ваш проект в Railway
+# 2. Перейдите в Settings → Variables
+# 3. Нажмите "New Variable"
+# 4. Скопируйте название переменной (например: TELEGRAM_BOT_TOKEN)
+# 5. Вставьте значение (ваш реальный токен)
+# 6. Нажмите "Add"
+# 7. Повторите для ADMIN_TELEGRAM_ID
+# 8. Railway автоматически перезапустит сервис
+
+# ============================================
+
+# 🔗 ПОЛЕЗНЫЕ ССЫЛКИ:
+
+# Получить токен бота:
+# https://t.me/BotFather
+
+# Узнать свой Telegram ID:
+# https://t.me/userinfobot
+
+# Railway Dashboard:
+# https://railway.app/dashboard
+
+# Railway Docs:
+# https://docs.railway.app/develop/variables
+
+# ============================================
