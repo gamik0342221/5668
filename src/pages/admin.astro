@@ -1,0 +1,16 @@
+---
+import MainLayout from '../layouts/main.astro';
+import { AdminPanel } from '../components/AdminPanel';
+import { Toaster } from '../components/ui/sonner';
+---
+
+<MainLayout pageClass="admin">
+  <AdminPanel client:only="react" />
+  <Toaster client:only="react" />
+</MainLayout>
+
+<style>
+  html.admin main {
+    display: block !important;
+  }
+</style>

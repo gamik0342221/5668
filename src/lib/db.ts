@@ -143,6 +143,14 @@ class Database {
     this.payments.set(id, updated);
     return updated;
   }
+
+  async getAllPayments(): Promise<Payment[]> {
+    return Array.from(this.payments.values());
+  }
+
+  async getUserPayments(userId: number): Promise<Payment[]> {
+    return Array.from(this.payments.values()).filter(p => p.userId === userId);
+  }
 }
 
 export const db = new Database();

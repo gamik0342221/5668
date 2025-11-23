@@ -1,133 +1,166 @@
 #!/bin/bash
 
-echo "🚂 Railway Deployment Setup Script"
-echo "===================================="
+echo "🚀 Быстрая настройка Telegram Broadcast Bot на Railway"
+echo "======================================================"
 echo ""
 
-# Цвета для вывода
+# Цвета
 GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
 RED='\033[0;31m'
-NC='\033[0m' # No Color
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+NC='\033[0m'
 
-# Функция для проверки успеха команды
-check_success() {
-    if [ $? -eq 0 ]; then
-        echo -e "${GREEN}✅ $1${NC}"
-    else
-        echo -e "${RED}❌ $1 failed${NC}"
-        exit 1
-    fi
-}
-
-# 1. Проверка что мы в git репозитории
-echo "1️⃣ Checking git repository..."
-if [ -d .git ]; then
-    echo -e "${GREEN}✅ Git repository found${NC}"
-else
-    echo -e "${YELLOW}⚠️  Not a git repository. Initializing...${NC}"
-    git init
-    check_success "Git initialized"
-fi
-
-# 2. Создание новой ветки
-echo ""
-echo "2️⃣ Creating branch 'telegram-broadcast-bot'..."
-CURRENT_BRANCH=$(git branch --show-current)
-if [ "$CURRENT_BRANCH" = "telegram-broadcast-bot" ]; then
-    echo -e "${YELLOW}⚠️  Already on telegram-broadcast-bot branch${NC}"
-else
-    git checkout -b telegram-broadcast-bot 2>/dev/null || git checkout telegram-broadcast-bot
-    check_success "Branch created/switched"
-fi
-
-# 3. Проверка важных файлов
-echo ""
-echo "3️⃣ Checking required files..."
-REQUIRED_FILES=("package.json" "railway.json" "astro.config.mjs" "src" "env.example")
-for file in "${REQUIRED_FILES[@]}"; do
-    if [ -e "$file" ]; then
-        echo -e "${GREEN}✅ $file exists${NC}"
-    else
-        echo -e "${RED}❌ $file missing${NC}"
-        exit 1
-    fi
-done
-
-# 4. Проверка .gitignore
-echo ""
-echo "4️⃣ Checking .gitignore..."
-if grep -q "node_modules" .gitignore && grep -q ".env" .gitignore; then
-    echo -e "${GREEN}✅ .gitignore configured${NC}"
-else
-    echo -e "${YELLOW}⚠️  .gitignore might need updating${NC}"
-fi
-
-# 5. Проверка что .env не добавлен в git
-echo ""
-echo "5️⃣ Checking .env is not tracked..."
-if git ls-files | grep -q "^\.env$"; then
-    echo -e "${RED}❌ .env is tracked by git! Remove it:${NC}"
-    echo "   git rm --cached .env"
+# Проверка Railway CLI
+if ! command -v railway &> /dev/null; then
+    echo -e "${RED}❌ Railway CLI не установлен${NC}"
+    echo ""
+    echo "Установите Railway CLI:"
+    echo -e "${BLUE}npm install -g @railway/cli${NC}"
+    echo ""
+    echo "Или используйте:"
+    echo -e "${BLUE}curl -fsSL https://railway.app/install.sh | sh${NC}"
     exit 1
+fi
+
+echo -e "${GREEN}✅ Railway CLI установлен${NC}"
+echo ""
+
+# Вход в Railway
+echo -e "${BLUE}1️⃣ Вход в Railway...${NC}"
+railway login
+
+echo ""
+echo -e "${BLUE}2️⃣ Создание проекта...${NC}"
+railway init
+
+echo ""
+echo -e "${BLUE}3️⃣ Настройка переменных окружения...${NC}"
+echo ""
+
+# Запрос токена бота
+read -p "Введите TELEGRAM_BOT_TOKEN (от @BotFather): " BOT_TOKEN
+railway variables set TELEGRAM_BOT_TOKEN="$BOT_TOKEN"
+
+# Запрос Telegram ID
+read -p "Введите ADMIN_TELEGRAM_ID (ваш Telegram ID): " ADMIN_ID
+railway variables set ADMIN_TELEGRAM_ID="$ADMIN_ID"
+
+# Генерация или ввод admin token
+echo ""
+echo "Токен для админ-панели:"
+echo "1) Сгенерировать автоматически (рекомендуется)"
+echo "2) Ввести свой"
+read -p "Выберите (1/2): " ADMIN_TOKEN_CHOICE
+
+if [ "$ADMIN_TOKEN_CHOICE" = "1" ]; then
+    # Генерация случайного токена
+    ADMIN_TOKEN=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-32)
+    echo -e "${GREEN}Сгенерирован токен: ${ADMIN_TOKEN}${NC}"
+    echo -e "${YELLOW}⚠️ СОХРАНИТЕ ЕГО! Он понадобится для входа в админ-панель${NC}"
 else
-    echo -e "${GREEN}✅ .env is not tracked${NC}"
+    read -p "Введите ADMIN_TOKEN (минимум 20 символов): " ADMIN_TOKEN
 fi
 
-# 6. Тестовая сборка
-echo ""
-echo "6️⃣ Testing build..."
-echo -e "${YELLOW}Running npm run build (this may take a minute)...${NC}"
-npm run build > /dev/null 2>&1
-check_success "Build test"
+railway variables set ADMIN_TOKEN="$ADMIN_TOKEN"
 
-# 7. Добавление файлов в git
 echo ""
-echo "7️⃣ Adding files to git..."
-git add .
-check_success "Files added"
+echo -e "${GREEN}✅ Переменные настроены${NC}"
+echo ""
 
-# 8. Проверка статуса
-echo ""
-echo "8️⃣ Git status:"
-git status --short
+# Деплой
+echo -e "${BLUE}4️⃣ Запуск деплоя...${NC}"
+railway up
 
-# 9. Предложение закоммитить
 echo ""
-echo "9️⃣ Ready to commit?"
+echo -e "${GREEN}🎉 Деплой запущен!${NC}"
 echo ""
-read -p "Commit message (or press Enter for default): " commit_msg
-if [ -z "$commit_msg" ]; then
-    commit_msg="feat: prepare Telegram Broadcast Bot for Railway deployment"
+
+# Получение URL
+echo -e "${BLUE}5️⃣ Получение URL приложения...${NC}"
+sleep 5
+
+# Попытка получить домен
+RAILWAY_URL=$(railway domain 2>/dev/null)
+
+if [ -z "$RAILWAY_URL" ]; then
+    echo -e "${YELLOW}⚠️ Генерация домена...${NC}"
+    railway domain
+    sleep 3
+    RAILWAY_URL=$(railway domain 2>/dev/null)
 fi
 
-git commit -m "$commit_msg"
-check_success "Commit created"
+echo ""
+echo "======================================================"
+echo -e "${GREEN}✅ НАСТРОЙКА ЗАВЕРШЕНА!${NC}"
+echo "======================================================"
+echo ""
 
-# 10. Финальная информация
+if [ -n "$RAILWAY_URL" ]; then
+    echo -e "${BLUE}📱 URL приложения:${NC} https://${RAILWAY_URL}"
+    echo ""
+    echo -e "${YELLOW}СЛЕДУЮЩИЕ ШАГИ:${NC}"
+    echo ""
+    echo "1️⃣ Настройте Webhook:"
+    echo "   Откройте: https://${RAILWAY_URL}"
+    echo "   Введите токен бота и нажмите 'Настроить Webhook'"
+    echo ""
+    echo "2️⃣ Войдите в админ-панель:"
+    echo "   Откройте: https://${RAILWAY_URL}/admin"
+    echo "   Токен: ${ADMIN_TOKEN}"
+    echo ""
+    echo "3️⃣ Протестируйте бота:"
+    echo "   Отправьте /start боту в Telegram"
+else
+    echo -e "${YELLOW}⚠️ URL будет доступен через несколько минут${NC}"
+    echo ""
+    echo "Проверьте статус:"
+    echo "  railway status"
+    echo ""
+    echo "Получите URL:"
+    echo "  railway domain"
+fi
+
 echo ""
-echo "======================================"
-echo -e "${GREEN}✅ Setup Complete!${NC}"
-echo "======================================"
+echo "🔧 Полезные команды:"
+echo "  railway logs     - Просмотр логов"
+echo "  railway status   - Статус деплоя"
+echo "  railway open     - Открыть в браузере"
 echo ""
-echo "📋 Next steps:"
+
+echo "📚 Документация:"
+echo "  README.md           - Общая информация"
+echo "  RAILWAY_DEPLOY.md   - Подробный гид по Railway"
+echo "  QUICKSTART.md       - Быстрый старт"
 echo ""
-echo "1. Push to GitHub:"
-echo "   ${YELLOW}git push origin telegram-broadcast-bot${NC}"
+
+# Сохранение информации в файл
+cat > .railway-info.txt << EOF
+🤖 Telegram Broadcast Bot - Информация о деплое
+================================================
+
+Railway URL: https://${RAILWAY_URL}
+Админ-панель: https://${RAILWAY_URL}/admin
+
+Токены:
+- Bot Token: ${BOT_TOKEN}
+- Admin ID: ${ADMIN_ID}
+- Admin Token: ${ADMIN_TOKEN}
+
+⚠️ НЕ ДЕЛИТЕСЬ ЭТИМ ФАЙЛОМ!
+
+Дата деплоя: $(date)
+EOF
+
+echo -e "${GREEN}✅ Информация сохранена в .railway-info.txt${NC}"
+echo -e "${RED}⚠️ НЕ ЗАГРУЖАЙТЕ ЭТОТ ФАЙЛ В GIT!${NC}"
 echo ""
-echo "2. Go to Railway (https://railway.app):"
-echo "   • Create new project"
-echo "   • Deploy from GitHub repo"
-echo "   • Select branch: ${YELLOW}telegram-broadcast-bot${NC}"
+
+# Добавление в .gitignore
+if ! grep -q ".railway-info.txt" .gitignore 2>/dev/null; then
+    echo ".railway-info.txt" >> .gitignore
+    echo -e "${GREEN}✅ .railway-info.txt добавлен в .gitignore${NC}"
+fi
+
 echo ""
-echo "3. Set environment variables in Railway:"
-echo "   ${YELLOW}TELEGRAM_BOT_TOKEN${NC}=your_token"
-echo "   ${YELLOW}ADMIN_TELEGRAM_ID${NC}=your_id"
-echo ""
-echo "4. After deployment:"
-echo "   • Open your Railway URL"
-echo "   • Configure webhook through web interface"
-echo "   • Test bot with /start command"
-echo ""
-echo "📚 Full instructions: ${YELLOW}RAILWAY_DEPLOY.md${NC}"
-echo ""
+echo -e "${GREEN}🎉 Готово! Ваш бот запущен!${NC}"
