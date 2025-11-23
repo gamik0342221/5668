@@ -7,6 +7,12 @@ import { Alert, AlertDescription } from './ui/alert';
 import { Loader2, CheckCircle2, XCircle, Webhook, Trash2 } from 'lucide-react';
 import { baseUrl } from '../lib/base-url';
 
+interface SetupResponse {
+  message: string;
+  webhookUrl?: string;
+  error?: string;
+}
+
 export function BotManager() {
   const [botToken, setBotToken] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,11 +33,13 @@ export function BotManager() {
         method: 'GET',
       });
 
-      const data = await response.json();
+      const data = await response.json() as SetupResponse;
 
       if (response.ok) {
         setMessage({ type: 'success', text: data.message });
-        setWebhookUrl(data.webhookUrl);
+        if (data.webhookUrl) {
+          setWebhookUrl(data.webhookUrl);
+        }
       } else {
         setMessage({ type: 'error', text: data.error || 'Ошибка настройки бота' });
       }
@@ -51,7 +59,7 @@ export function BotManager() {
         method: 'DELETE',
       });
 
-      const data = await response.json();
+      const data = await response.json() as SetupResponse;
 
       if (response.ok) {
         setMessage({ type: 'success', text: data.message });

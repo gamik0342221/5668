@@ -136,7 +136,7 @@ export function AdminPanel() {
         setPlans(await plansRes.json());
       }
     } catch (error) {
-      console.error('Error loading data:', error);
+      console.error('Ошибка загрузки данных:', error);
     }
   };
 
