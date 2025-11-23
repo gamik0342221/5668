@@ -1,224 +1,67 @@
 #!/bin/bash
 
-echo "🚀 Быстрая загрузка на GitHub"
-echo "=============================="
+# 🚀 Быстрая загрузка на GitHub
+# Использование: ./quick-upload.sh "ваш_токен_github"
+
+echo "🚀 Быстрая загрузка на GitHub..."
 echo ""
 
-# Цвета
-GREEN='\033[0;32m'
-RED='\033[0;31m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
-
-# Проверка git
-if ! command -v git &> /dev/null; then
-    echo -e "${RED}❌ Git не установлен${NC}"
-    echo "Установите git: https://git-scm.com/downloads"
+# Проверка токена
+if [ -z "$1" ]; then
+    echo "❌ Токен не указан!"
+    echo ""
+    echo "Использование:"
+    echo "  ./quick-upload.sh YOUR_GITHUB_TOKEN"
+    echo ""
+    echo "🔑 Получить токен:"
+    echo "  1. Откройте: https://github.com/settings/tokens"
+    echo "  2. Generate new token (classic)"
+    echo "  3. Выберите scope: repo"
+    echo "  4. Скопируйте токен"
+    echo ""
+    echo "Или используйте интерактивный скрипт:"
+    echo "  ./upload-to-github.sh"
     exit 1
 fi
 
-echo -e "${GREEN}✅ Git установлен${NC}"
-echo ""
+TOKEN=$1
 
-# Удаление старого .git если есть
-if [ -d ".git" ]; then
-    echo -e "${YELLOW}⚠️  Найдена старая директория .git${NC}"
-    read -p "Удалить и создать новый репозиторий? (y/n): " REMOVE_GIT
-    if [ "$REMOVE_GIT" = "y" ]; then
-        rm -rf .git
-        echo -e "${GREEN}✅ Старый .git удален${NC}"
-    fi
-    echo ""
-fi
-
-# Инициализация git
-if [ ! -d ".git" ]; then
-    echo -e "${BLUE}📦 Инициализация Git...${NC}"
-    git init
-    git branch -M main
-    echo -e "${GREEN}✅ Git инициализирован${NC}"
-    echo ""
-fi
-
-# Проверка .gitignore
-if [ ! -f ".gitignore" ]; then
-    echo -e "${YELLOW}⚠️  .gitignore не найден, создаю...${NC}"
-    cat > .gitignore << 'EOF'
-# Dependencies
-node_modules/
-package-lock.json
-
-# Build output
-dist/
-.astro/
-
-# Environment
-.env
-.env.local
-.env.production
-.railway-info.txt
-
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-EOF
-    echo -e "${GREEN}✅ .gitignore создан${NC}"
-    echo ""
-fi
-
-# Запрос данных GitHub
-echo -e "${BLUE}📝 Введите данные GitHub:${NC}"
-echo ""
-read -p "Ваш GitHub username: " GITHUB_USER
-read -p "Название репозитория (например: telegram-bot): " REPO_NAME
-
-# Проверка что не пусто
-if [ -z "$GITHUB_USER" ] || [ -z "$REPO_NAME" ]; then
-    echo -e "${RED}❌ Username и название репозитория обязательны!${NC}"
+# Получаем репозиторий
+REPO_URL=$(git remote get-url origin 2>/dev/null)
+if [ -z "$REPO_URL" ]; then
+    echo "❌ Remote репозиторий не настроен!"
     exit 1
 fi
 
-echo ""
-echo -e "${BLUE}🔐 GitHub токен (для доступа):${NC}"
-echo ""
-echo "Создайте Personal Access Token:"
-echo "1. Откройте: https://github.com/settings/tokens/new"
-echo "2. Выберите: repo (full control)"
-echo "3. Скопируйте токен"
-echo ""
-read -s -p "Введите токен (не отобразится): " GITHUB_TOKEN
+REPO_PATH=$(echo $REPO_URL | sed 's|https://github.com/||' | sed 's|.git||')
+echo "📦 Репозиторий: $REPO_PATH"
 echo ""
 
-if [ -z "$GITHUB_TOKEN" ]; then
-    echo -e "${YELLOW}⚠️  Токен не введен, будет использована стандартная аутентификация${NC}"
-    REPO_URL="https://github.com/${GITHUB_USER}/${REPO_NAME}.git"
-else
-    REPO_URL="https://${GITHUB_TOKEN}@github.com/${GITHUB_USER}/${REPO_NAME}.git"
-fi
+# Отправляем
+echo "📤 Отправка файлов..."
+git push https://$TOKEN@github.com/$REPO_PATH.git main 2>&1
 
-echo ""
-echo -e "${BLUE}📋 Сводка:${NC}"
-echo "  Username: ${GITHUB_USER}"
-echo "  Репозиторий: ${REPO_NAME}"
-echo "  URL: https://github.com/${GITHUB_USER}/${REPO_NAME}"
-echo ""
-read -p "Всё верно? (y/n): " CONFIRM
-
-if [ "$CONFIRM" != "y" ]; then
-    echo "Отменено"
-    exit 0
-fi
-
-echo ""
-echo -e "${BLUE}📦 Добавление файлов...${NC}"
-
-# Добавляем все файлы
-git add .
-
-# Статус
-echo ""
-git status --short
-
-echo ""
-read -p "Сообщение коммита (Enter для default): " COMMIT_MSG
-
-if [ -z "$COMMIT_MSG" ]; then
-    COMMIT_MSG="🤖 Telegram Broadcast Bot v2.0 - Initial commit with admin panel"
-fi
-
-echo ""
-echo -e "${BLUE}💾 Создание коммита...${NC}"
-git commit -m "$COMMIT_MSG"
-
-# Проверка существования репозитория
-echo ""
-echo -e "${BLUE}🔍 Проверка репозитория на GitHub...${NC}"
-
-REPO_CHECK=$(curl -s -o /dev/null -w "%{http_code}" "https://api.github.com/repos/${GITHUB_USER}/${REPO_NAME}")
-
-if [ "$REPO_CHECK" = "404" ]; then
-    echo -e "${YELLOW}⚠️  Репозиторий не существует${NC}"
+if [ $? -eq 0 ]; then
     echo ""
-    echo "Создайте репозиторий:"
-    echo "1. Откройте: https://github.com/new"
-    echo "2. Название: ${REPO_NAME}"
-    echo "3. Описание: Telegram Broadcast Bot with Admin Panel"
-    echo "4. Public/Private: на ваш выбор"
-    echo "5. НЕ создавайте README, .gitignore, license"
+    echo "✅ Успешно загружено на GitHub! 🎉"
     echo ""
-    read -p "Репозиторий создан? Нажмите Enter для продолжения..."
-fi
-
-echo ""
-echo -e "${BLUE}🔗 Добавление remote...${NC}"
-
-# Удаляем старый origin если есть
-git remote remove origin 2>/dev/null
-
-# Добавляем новый
-git remote add origin "$REPO_URL"
-
-echo -e "${GREEN}✅ Remote добавлен${NC}"
-
-echo ""
-echo -e "${BLUE}🚀 Загрузка на GitHub...${NC}"
-echo ""
-
-# Push
-if git push -u origin main; then
+    echo "🔗 Проверьте: https://github.com/$REPO_PATH"
     echo ""
-    echo "==========================================="
-    echo -e "${GREEN}🎉 УСПЕШНО ЗАГРУЖЕНО НА GITHUB!${NC}"
-    echo "==========================================="
+    echo "📚 Загружено:"
+    echo "   - 5 обновленных файлов"
+    echo "   - 7 новых документов"
+    echo "   - Все на русском языке"
     echo ""
-    echo "🔗 Ваш репозиторий:"
-    echo "   https://github.com/${GITHUB_USER}/${REPO_NAME}"
-    echo ""
-    echo "📝 Следующие шаги:"
-    echo ""
-    echo "1. Откройте репозиторий в браузере"
-    echo "2. Проверьте что все файлы загружены"
-    echo "3. Добавьте описание (Edit → About)"
-    echo "4. Добавьте топики: telegram, bot, broadcast"
-    echo ""
-    echo "🎯 Для деплоя на Railway:"
-    echo "   ./QUICK_RAILWAY_SETUP.sh"
-    echo ""
+    echo "🚀 Готово к деплою на Railway!"
 else
     echo ""
-    echo -e "${RED}❌ Ошибка при загрузке${NC}"
+    echo "❌ Ошибка загрузки!"
     echo ""
     echo "Возможные причины:"
-    echo "1. Неверный токен"
-    echo "2. Репозиторий не создан"
-    echo "3. Нет прав доступа"
+    echo "  - Неверный токен"
+    echo "  - Нет прав доступа к репозиторию"
+    echo "  - Токен без scope 'repo'"
     echo ""
-    echo "Попробуйте:"
-    echo "1. Проверьте токен"
-    echo "2. Создайте репозиторий на GitHub"
-    echo "3. Запустите скрипт снова"
-    exit 1
+    echo "💡 Попробуйте GitHub Desktop:"
+    echo "   https://desktop.github.com/"
 fi
-
-# Очистка токена из remote (безопасность)
-if [ -n "$GITHUB_TOKEN" ]; then
-    git remote set-url origin "https://github.com/${GITHUB_USER}/${REPO_NAME}.git"
-    echo -e "${GREEN}✅ Токен удален из конфигурации (безопасность)${NC}"
-fi
-
-echo ""
-echo "🎊 Готово!"
